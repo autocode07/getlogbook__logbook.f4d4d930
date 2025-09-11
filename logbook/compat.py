@@ -179,18 +179,6 @@ class LoggingHandler(logbook.Handler):
         """
         return self.logger
 
-    def convert_level(self, level):
-        """Converts a logbook level into a logging level."""
-        if level >= logbook.CRITICAL:
-            return logging.CRITICAL
-        if level >= logbook.ERROR:
-            return logging.ERROR
-        if level >= logbook.WARNING:
-            return logging.WARNING
-        if level >= logbook.INFO:
-            return logging.INFO
-        return logging.DEBUG
-
     def convert_time(self, dt):
         """Converts a datetime object into a timestamp."""
         year, month, day, hour, minute, second = dt.utctimetuple()[:6]
