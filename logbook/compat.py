@@ -149,7 +149,7 @@ class RedirectLoggingHandler(logging.Handler):
         logbook.dispatch_record(self.convert_record(record))
 
 
-class LoggingHandler(logbook.Handler):
+class LoggingHandler():
     """Does the opposite of the :class:`RedirectLoggingHandler`, it sends
     messages from logbook to logging.  Because of that, it's a very bad
     idea to configure both.
