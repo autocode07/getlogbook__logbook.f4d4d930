@@ -202,21 +202,51 @@ class LoggingHandler(logbook.Handler):
 
     def convert_record(self, old_record):
         """Converts a record from logbook to logging."""
-        if sys.version_info >= (2, 5):
-            # make sure 2to3 does not screw this up
-            optional_kwargs = {'func': getattr(old_record, 'func_name')}
-        else:
-            optional_kwargs = {}
-        record = logging.LogRecord(old_record.channel,
-                                   self.convert_level(old_record.level),
-                                   old_record.filename,
-                                   old_record.lineno,
-                                   old_record.message,
-                                   (), old_record.exc_info,
-                                   **optional_kwargs)
-        for key, value in iteritems(old_record.extra):
-            record.__dict__.setdefault(key, value)
-        record.created = self.convert_time(old_record.time)
+        # Convert the logbook record to a logging.LogRecord
+        # We need to extract the relevant information and convert formats where needed
+    
+        # Get the message and args - logbook records may have kwargs too
+        msg = old_record.msg
+        args = old_record.args or ()
+    
+        # If we have kwargs, we need to handle them differently
+        if old_record.kwargs:
+            # For logging compatibility, if we have kwargs, we pass them as args
+            # but logging expects either args or a mapping, not both
+            if args:
+                # If we have both args and kwargs, format the message now
+                try:
+                    msg = old_record.format_message(msg, *args, **old_record.kwargs)
+                    args = ()
+                except (TypeError, ValueError):
+                    # If formatting fails, just use the message as-is
+                    args = ()
+            else:
+                # Only kwargs, pass them as args (logging handles mappings)
+                args = old_record.kwargs
+    
+        # Create the logging record
+        record = logging.LogRecord(
+            name=old_record.channel,
+            level=self.convert_level(old_record.level),
+            pathname=getattr(old_record, 'filename', ''),
+            lineno=getattr(old_record, 'lineno', 0),
+            msg=msg,
+            args=args,
+            exc_info=old_record.exc_info,
+            func=getattr(old_record, 'func_name', None)
+        )
+    
+        # Set the timestamp
+        if hasattr(old_record, 'time') and old_record.time:
+            record.created = self.convert_time(old_record.time)
+            record.msecs = (record.created % 1) * 1000
+    
+        # Copy any extra attributes from the logbook record
+        if hasattr(old_record, 'extra') and old_record.extra:
+            for key, value in old_record.extra.items():
+                setattr(record, key, value)
+    
         return record
 
     def emit(self, record):
