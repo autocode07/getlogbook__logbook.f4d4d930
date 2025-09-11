@@ -81,6 +81,12 @@ class RedirectLoggingHandler(logging.Handler):
     If you want to customize the redirecting you can subclass it.
     """
 
+    def convert_time(self, timestamp):
+        """Converts the UNIX timestamp of the old record into a
+        datetime object as used by logbook.
+        """
+        return datetime.utcfromtimestamp(timestamp)
+
     def __init__(self):
         logging.Handler.__init__(self)
 
@@ -110,22 +116,8 @@ class RedirectLoggingHandler(logging.Handler):
             rv.pop(key, None)
         return rv
 
-    def find_caller(self, old_record):
-        """Tries to find the caller that issued the call."""
-        frm = sys._getframe(2)
-        while frm is not None:
-            if (frm.f_globals is globals() or
-                    frm.f_globals is logbook.base.__dict__ or
-                    frm.f_globals is logging.__dict__):
-                frm = frm.f_back
-            else:
-                return frm
-
-    def convert_time(self, timestamp):
-        """Converts the UNIX timestamp of the old record into a
-        datetime object as used by logbook.
-        """
-        return datetime.utcfromtimestamp(timestamp)
+    def emit(self, record):
+        logbook.dispatch_record(self.convert_record(record))
 
     def convert_record(self, old_record):
         """Converts an old logging record into a logbook log record."""
@@ -145,8 +137,16 @@ class RedirectLoggingHandler(logging.Handler):
         record.time = self.convert_time(old_record.created)
         return record
 
-    def emit(self, record):
-        logbook.dispatch_record(self.convert_record(record))
+    def find_caller(self, old_record):
+        """Tries to find the caller that issued the call."""
+        frm = sys._getframe(2)
+        while frm is not None:
+            if (frm.f_globals is globals() or
+                    frm.f_globals is logbook.base.__dict__ or
+                    frm.f_globals is logging.__dict__):
+                frm = frm.f_back
+            else:
+                return frm
 
 
 class LoggingHandler(logbook.Handler):
