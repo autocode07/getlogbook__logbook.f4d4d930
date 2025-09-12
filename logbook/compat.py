@@ -149,7 +149,7 @@ class RedirectLoggingHandler(logging.Handler):
         logbook.dispatch_record(self.convert_record(record))
 
 
-class LoggingHandler(logbook.Handler):
+class LoggingHandler():
     """Does the opposite of the :class:`RedirectLoggingHandler`, it sends
     messages from logbook to logging.  Because of that, it's a very bad
     idea to configure both.
@@ -178,18 +178,6 @@ class LoggingHandler(logbook.Handler):
         always return :attr:`logger`.
         """
         return self.logger
-
-    def convert_level(self, level):
-        """Converts a logbook level into a logging level."""
-        if level >= logbook.CRITICAL:
-            return logging.CRITICAL
-        if level >= logbook.ERROR:
-            return logging.ERROR
-        if level >= logbook.WARNING:
-            return logging.WARNING
-        if level >= logbook.INFO:
-            return logging.INFO
-        return logging.DEBUG
 
     def convert_time(self, dt):
         """Converts a datetime object into a timestamp."""
