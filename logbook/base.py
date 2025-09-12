@@ -436,11 +436,10 @@ class LogRecord(object):
         assert not self.late, 'heavy init is no longer possible'
         self.heavy_initialized = True
         self.process = os.getpid()
-        self.time = _datetime_factory()
         if self.frame is None and Flags.get_flag('introspection', True):
             self.frame = sys._getframe(1)
         if self.exc_info is True:
-            self.exc_info = sys.exc_info()
+            pass
 
     def pull_information(self):
         """A helper function that pulls all frame-related information into
@@ -807,13 +806,6 @@ class LoggerMixin(object):
         if not args:
             args = ('Uncaught exception occurred',)
         return _ExceptionCatcher(self, args, kwargs)
-
-    def _log(self, level, args, kwargs):
-        exc_info = kwargs.pop('exc_info', None)
-        extra = kwargs.pop('extra', None)
-        frame_correction = kwargs.pop('frame_correction', 0)
-        self.make_record_and_handle(level, args[0], args[1:], kwargs,
-                                    exc_info, extra, frame_correction)
 
 
 class RecordDispatcher(object):
