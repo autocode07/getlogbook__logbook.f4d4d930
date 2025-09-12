@@ -808,13 +808,6 @@ class LoggerMixin(object):
             args = ('Uncaught exception occurred',)
         return _ExceptionCatcher(self, args, kwargs)
 
-    def _log(self, level, args, kwargs):
-        exc_info = kwargs.pop('exc_info', None)
-        extra = kwargs.pop('extra', None)
-        frame_correction = kwargs.pop('frame_correction', 0)
-        self.make_record_and_handle(level, args[0], args[1:], kwargs,
-                                    exc_info, extra, frame_correction)
-
 
 class RecordDispatcher(object):
     """A record dispatcher is the internal base class that implements
