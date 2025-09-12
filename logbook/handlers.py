@@ -576,14 +576,8 @@ class StreamHandler(Handler, StringFormatterHandlerMixin):
         self.stream.write(item)
 
     def emit(self, record):
-        msg = self.format(record)
-        self.lock.acquire()
-        try:
-            self.ensure_stream_is_open()
-            self.write(self.encode(msg))
-            self.flush()
-        finally:
-            self.lock.release()
+        """TODO: Implement this function"""
+        pass
 
 
 class FileHandler(StreamHandler):
