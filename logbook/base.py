@@ -436,11 +436,10 @@ class LogRecord(object):
         assert not self.late, 'heavy init is no longer possible'
         self.heavy_initialized = True
         self.process = os.getpid()
-        self.time = _datetime_factory()
         if self.frame is None and Flags.get_flag('introspection', True):
             self.frame = sys._getframe(1)
         if self.exc_info is True:
-            self.exc_info = sys.exc_info()
+            pass
 
     def pull_information(self):
         """A helper function that pulls all frame-related information into
