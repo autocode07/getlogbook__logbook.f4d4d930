@@ -202,21 +202,38 @@ class LoggingHandler(logbook.Handler):
 
     def convert_record(self, old_record):
         """Converts a record from logbook to logging."""
-        if sys.version_info >= (2, 5):
-            # make sure 2to3 does not screw this up
-            optional_kwargs = {'func': getattr(old_record, 'func_name')}
-        else:
-            optional_kwargs = {}
-        record = logging.LogRecord(old_record.channel,
-                                   self.convert_level(old_record.level),
-                                   old_record.filename,
-                                   old_record.lineno,
-                                   old_record.message,
-                                   (), old_record.exc_info,
-                                   **optional_kwargs)
-        for key, value in iteritems(old_record.extra):
-            record.__dict__.setdefault(key, value)
+        # Create the basic logging record
+        record = logging.LogRecord(
+            name=old_record.channel,
+            level=self.convert_level(old_record.level),
+            pathname=old_record.filename or '',
+            lineno=old_record.lineno or 0,
+            msg=old_record.msg,
+            args=old_record.args or (),
+            exc_info=old_record.exc_info
+        )
+    
+        # Set the timestamp
         record.created = self.convert_time(old_record.time)
+    
+        # Set additional attributes that logging records have
+        record.msecs = (record.created - int(record.created)) * 1000
+        record.relativeCreated = 0  # We don't have this info from logbook
+    
+        # Set thread/process info if available
+        record.thread = getattr(old_record, 'thread', 0)
+        record.threadName = getattr(old_record, 'thread_name', 'MainThread')
+        record.process = getattr(old_record, 'process', 0)
+        record.processName = getattr(old_record, 'process_name', 'MainProcess')
+    
+        # Set function name
+        record.funcName = old_record.func_name or ''
+    
+        # Add any extra data from the logbook record
+        if old_record.extra:
+            for key, value in iteritems(old_record.extra):
+                setattr(record, key, value)
+    
         return record
 
     def emit(self, record):

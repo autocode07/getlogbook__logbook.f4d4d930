@@ -425,27 +425,8 @@ class ZeroMQSubscriber(SubscriberBase):
     """
 
     def __init__(self, uri=None, context=None, multi=False):
-        try:
-            import zmq
-        except ImportError:
-            raise RuntimeError('The pyzmq library is required for '
-                               'the ZeroMQSubscriber.')
-        self._zmq = zmq
-
-        #: the zero mq context
-        self.context = context or zmq.Context()
-
-        if multi:
-            #: the zero mq socket.
-            self.socket = self.context.socket(zmq.PULL)
-            if uri is not None:
-                self.socket.bind(uri)
-        else:
-            #: the zero mq socket.
-            self.socket = self.context.socket(zmq.SUB)
-            if uri is not None:
-                self.socket.connect(uri)
-            self.socket.setsockopt_unicode(zmq.SUBSCRIBE, u(''))
+        """TODO: Implement this function"""
+        pass
 
     def __del__(self):
         try:
