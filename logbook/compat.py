@@ -36,29 +36,29 @@ def redirect_logging(set_root_logger_level=True):
         logging.root.setLevel(logging.DEBUG)
 
 
-class redirected_logging(object):
-    """Temporarily redirects logging for all threads and reverts
-    it later to the old handlers.  Mainly used by the internal
-    unittests::
+def __init__(self, set_root_logger_level=True):
+    self._set_root_logger_level = set_root_logger_level
+    self._old_handlers = None
+    self._old_level = None
 
-        from logbook.compat import redirected_logging
-        with redirected_logging():
-            ...
-    """
-    def __init__(self, set_root_logger_level=True):
-        self.old_handlers = logging.root.handlers[:]
-        self.old_level = logging.root.level
-        self.set_root_logger_level = set_root_logger_level
+def start(self):
+    # Save current state
+    self._old_handlers = logging.root.handlers[:]
+    self._old_level = logging.root.level
+    
+    # Redirect logging (same as redirect_logging function)
+    del logging.root.handlers[:]
+    logging.root.addHandler(RedirectLoggingHandler())
+    if self._set_root_logger_level:
+        logging.root.setLevel(logging.DEBUG)
 
-    def start(self):
-        redirect_logging(self.set_root_logger_level)
-
-    def end(self, etype=None, evalue=None, tb=None):
-        logging.root.handlers[:] = self.old_handlers
-        logging.root.setLevel(self.old_level)
-
-    __enter__ = start
-    __exit__ = end
+def end(self, etype=None, evalue=None, tb=None):
+    # Restore original state
+    if self._old_handlers is not None:
+        logging.root.handlers[:] = self._old_handlers
+        logging.root.setLevel(self._old_level)
+        self._old_handlers = None
+        self._old_level = None
 
 
 class LoggingCompatRecord(logbook.LogRecord):
