@@ -45,18 +45,33 @@ class redirected_logging(object):
         with redirected_logging():
             ...
     """
+
     def __init__(self, set_root_logger_level=True):
-        self.old_handlers = logging.root.handlers[:]
-        self.old_level = logging.root.level
+        """TODO: Implement this function"""
         self.set_root_logger_level = set_root_logger_level
+        self._old_handlers = None
+        self._old_level = None
 
     def start(self):
-        redirect_logging(self.set_root_logger_level)
+        """TODO: Implement this function"""
+        # Save the current state
+        self._old_handlers = logging.root.handlers[:]
+        self._old_level = logging.root.level
+        
+        # Apply redirection (same as redirect_logging function)
+        del logging.root.handlers[:]
+        logging.root.addHandler(RedirectLoggingHandler())
+        if self.set_root_logger_level:
+            logging.root.setLevel(logging.DEBUG)
 
     def end(self, etype=None, evalue=None, tb=None):
-        logging.root.handlers[:] = self.old_handlers
-        logging.root.setLevel(self.old_level)
-
+        """TODO: Implement this function"""
+        # Restore the original state
+        if self._old_handlers is not None:
+            del logging.root.handlers[:]
+            logging.root.handlers.extend(self._old_handlers)
+        if self._old_level is not None:
+            logging.root.setLevel(self._old_level)
     __enter__ = start
     __exit__ = end
 
