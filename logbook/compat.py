@@ -164,42 +164,6 @@ class LoggingHandler(logbook.Handler):
             warn('This goes to logging')
     """
 
-    def __init__(self, logger=None, level=logbook.NOTSET, filter=None,
-                 bubble=False):
-        logbook.Handler.__init__(self, level, filter, bubble)
-        if logger is None:
-            logger = logging.getLogger()
-        elif isinstance(logger, string_types):
-            logger = logging.getLogger(logger)
-        self.logger = logger
-
-    def get_logger(self, record):
-        """Returns the logger to use for this record.  This implementation
-        always return :attr:`logger`.
-        """
-        return self.logger
-
-    def convert_level(self, level):
-        """Converts a logbook level into a logging level."""
-        if level >= logbook.CRITICAL:
-            return logging.CRITICAL
-        if level >= logbook.ERROR:
-            return logging.ERROR
-        if level >= logbook.WARNING:
-            return logging.WARNING
-        if level >= logbook.INFO:
-            return logging.INFO
-        return logging.DEBUG
-
-    def convert_time(self, dt):
-        """Converts a datetime object into a timestamp."""
-        year, month, day, hour, minute, second = dt.utctimetuple()[:6]
-        days = date(year, month, 1).toordinal() - _epoch_ord + day - 1
-        hours = days * 24 + hour
-        minutes = hours * 60 + minute
-        seconds = minutes * 60 + second
-        return seconds
-
     def convert_record(self, old_record):
         """Converts a record from logbook to logging."""
         if sys.version_info >= (2, 5):
@@ -219,8 +183,44 @@ class LoggingHandler(logbook.Handler):
         record.created = self.convert_time(old_record.time)
         return record
 
+    def convert_time(self, dt):
+        """Converts a datetime object into a timestamp."""
+        year, month, day, hour, minute, second = dt.utctimetuple()[:6]
+        days = date(year, month, 1).toordinal() - _epoch_ord + day - 1
+        hours = days * 24 + hour
+        minutes = hours * 60 + minute
+        seconds = minutes * 60 + second
+        return seconds
+
+    def convert_level(self, level):
+        """Converts a logbook level into a logging level."""
+        if level >= logbook.CRITICAL:
+            return logging.CRITICAL
+        if level >= logbook.ERROR:
+            return logging.ERROR
+        if level >= logbook.WARNING:
+            return logging.WARNING
+        if level >= logbook.INFO:
+            return logging.INFO
+        return logging.DEBUG
+
+    def __init__(self, logger=None, level=logbook.NOTSET, filter=None,
+                 bubble=False):
+        logbook.Handler.__init__(self, level, filter, bubble)
+        if logger is None:
+            logger = logging.getLogger()
+        elif isinstance(logger, string_types):
+            logger = logging.getLogger(logger)
+        self.logger = logger
+
     def emit(self, record):
         self.get_logger(record).handle(self.convert_record(record))
+
+    def get_logger(self, record):
+        """Returns the logger to use for this record.  This implementation
+        always return :attr:`logger`.
+        """
+        return self.logger
 
 
 def redirect_warnings():
