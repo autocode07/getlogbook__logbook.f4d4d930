@@ -24,12 +24,53 @@ def group_reflected_property(name, default, fallback=_missing):
     provided default is used.
     """
     def _get(self):
-        rv = getattr(self, '_' + name, _missing)
-        if rv is not _missing and rv != fallback:
-            return rv
-        if self.group is None:
-            return default
-        return getattr(self.group, name)
+        """Returns the current context object from the most specific stack."""
+        if is_gevent_enabled():
+            ident = greenlet_get_ident()
+        else:
+            ident = thread_get_ident()
+    
+        # Check cache first
+        if ident in self._cache:
+            return self._cache[ident]
+    
+        # Build list of all objects from most specific to least specific context
+        objects = []
+    
+        # Add greenlet context objects if gevent is enabled
+        if is_gevent_enabled():
+            self._greenlet_context_lock.acquire()
+            try:
+                stack = getattr(self._greenlet_context, 'stack', None)
+                if stack:
+                    objects.extend(stack)
+            finally:
+                self._greenlet_context_lock.release()
+    
+        # Add thread context objects
+        self._thread_context_lock.acquire()
+        try:
+            stack = getattr(self._thread_context, 'stack', None)
+            if stack:
+                objects.extend(stack)
+        finally:
+            self._thread_context_lock.release()
+    
+        # Add global context objects
+        objects.extend(self._global)
+    
+        # Sort by stack operation number (most recent first) and get the object
+        if objects:
+            objects.sort(key=lambda x: x[0], reverse=True)
+            result = objects[0][1]
+        else:
+            result = None
+    
+        # Cache the result if cache isn't too large
+        if len(self._cache) < _MAX_CONTEXT_OBJECT_CACHE:
+            self._cache[ident] = result
+    
+        return result
 
     def _set(self, value):
         setattr(self, '_' + name, value)
